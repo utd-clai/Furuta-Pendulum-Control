@@ -1,6 +1,6 @@
 % Run before most code.
 % Initial Conditions
-x0 = [0;0;deg2rad(6);0];
+x0 = [0;0;deg2rad(10);0];
 tauT_sig = 0;
 tauP_sig = 0;
 
@@ -29,7 +29,7 @@ omega1 = 4;
 omega2 = 8;
 damp1 = 0.7;
 damp2 = 0.7;
-L = [lphi lphidot ltheta lthetadot];
+
 
 %Friction and motor Parameters
 
@@ -77,11 +77,12 @@ ltheta = -alpha*delta/gamma ...
 lthetadot = -(2*(alpha*beta-gamma^2)*(beta*damp2*omega1^2*omega2 ...
     +beta*damp1*omega1*omega2^2+damp1*delta*omega1+damp2*delta*omega2))/(delta*gamma);
 
+L = [lphi lphidot ltheta lthetadot];
 % Verification
 A_cl = A_up - b_up*L;
-cl_poles = eig(A_cl);
-cl_poles_des = [
-                -damp1*omega1 + omega1*sqrt(damp1^2-1);
-                -damp2*omega2 + omega2*sqrt(damp2^2-1);
-                ];
+poles = [-damp1*omega1 + omega1*sqrt(damp1^2-1), ...
+    -damp1*omega1 - omega1*sqrt(damp1^2-1), ...
+    -damp2*omega2 + omega2*sqrt(damp2^2-1), ...
+    -damp2*omega2 - omega2*sqrt(damp2^2-1)];
 
+L_verify = place(A_up,b_up,poles);
