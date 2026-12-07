@@ -113,14 +113,15 @@ end
 function [t, x] = readFurutaStates(signal)
     t = signal.Time(:);
     n = numel(t);
-    if n == 0 || numel(signal.Data) ~= 4*n
-        error('Expected a nonempty timeseries with four states per timestamp.');
+    if n == 0 || ~ismember(numel(signal.Data), [4 5] * n)
+        error('Expected a nonempty timeseries with four states and optional motor torque.');
     end
     if signal.IsTimeFirst
-        x = reshape(signal.Data, n, 4);
+        x = reshape(signal.Data, n, []);
     else
-        x = reshape(signal.Data, 4, n).';
+        x = reshape(signal.Data, [], n).';
     end
+    x = x(:,1:4); % The fifth column, when present, is motor torque.
     % Keep the last sample for each repeated timestamp.
     [t, lastSample] = unique(t, 'last');
     x = x(lastSample,:);
