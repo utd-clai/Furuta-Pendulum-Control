@@ -1,52 +1,52 @@
 # Furuta Pendulum Control
 
-MATLAB and Simulink models for analyzing and controlling a Furuta pendulum. The repository contains nonlinear simulation, linearization, phase-space analysis, symbolic derivation, and oscillation/energy analysis scripts.
+Phase 1 MATLAB and Simulink models for simulating a Furuta pendulum and designing an upright balancing controller. `Furuta.slx` includes DC motor dynamics, voltage saturation, Coulomb and viscous friction, and full-state feedback.
 
 ## Requirements
 
-- MATLAB
-- Simulink
-- MATLAB Symbolic Math Toolbox (required by `LinearizationSymbolically.m`, `symbolic2.m`, and `symbolicExample.m`)
-
-The main scripts use only MATLAB and Simulink features unless noted above. A modern MATLAB release is recommended.
+- MATLAB and Simulink. The model was saved in R2026b.
+- Control System Toolbox for the pole-placement check in `furuta_init.m`.
+- Symbolic Math Toolbox for `LinearizationSymbolically.m`, `symbolic2.m`, and `symbolicExample.m`.
+- Signal Processing Toolbox for peak detection in `OscillationError.m`.
+- Simulink Control Design for `mylinearize.m`.
 
 ## Getting Started
 
-1. Open MATLAB and set the repository folder as the current folder.
-2. Open `Furuta.slx` in Simulink.
-3. Run `furuta_init.m` to initialize model parameters and initial conditions.
-4. Run the desired analysis script, for example:
-   - `DataDrivenLinearization.m` — estimates state-space matrices from perturbations.
-   - `PhaseSpaceAI.m` — generates pendulum phase portraits.
-   - `EnergyPhaseSpaceAI.m` — examines energy and phase-space behavior.
-   - `OscillationError.m` — evaluates oscillation errors across release conditions.
-   - `Furuta3D.m` — animates a simulated nonlinear trajectory in 3D.
+Set the MATLAB current folder to this `MATLAB` directory. Run the following commands to initialize and simulate the model.
 
-For symbolic derivations, open `LinearizationSymbolically.m`, `symbolic2.m`, or `symbolicExample.m` and run them with Symbolic Math Toolbox installed.
+```matlab
+furuta_init
+open_system("Furuta.slx")
+out = sim("Furuta");
+```
 
-## Project Structure
+`furuta_init.m` sets the physical and motor parameters, the initial state `x0`, and the feedback gain `L`. The default release angle is 10° from upright. To change the controller's target poles, edit the natural frequencies `omega1` and `omega2` or the damping ratios `damp1` and `damp2`, then rerun initialization.
 
-- `Furuta.slx` — primary Simulink model.
-- `furuta_init.m` — physical parameters and initial conditions.
-- `DataDrivenLinearization.m` / `perturbAI.m` — data-driven linearization and perturbation analysis.
-- `LinearizationSymbolically.m` / `symbolic*.m` — symbolic equation derivations.
-- `PhaseSpaceAI.m` / `EnergyPhaseSpaceAI.m` — phase-space and energy analysis.
-- `OscillationError.m` — oscillation and error sweeps.
-- `Furuta3D.m` — 3D nonlinear simulation animation.
-- `buildfile.m` — MATLAB build-tool tasks for checks and tests.
+The state order is `[phi; phidot; theta; thetadot]`. `phi` is the rotary arm angle and `theta` is the pendulum angle, with `theta = 0` upright and `theta = pi` hanging down. Angles are in radians in the model. The motor command is limited to `±Vmax` (10 V by default). `out.NonLinear` logs the four states followed by motor torque in N·m.
+
+To animate the simulation, run `NonLinear = out.NonLinear;` followed by `Furuta3D`.
+
+## Analysis Scripts
+
+| Script | Purpose |
+| --- | --- |
+| [`FullStateDesignComparison.m`](FullStateDesignComparison.m) | Compares angle and motor torque responses for three feedback designs at release angles of 19°, 20°, and 21°. The script currently computes gains using the torque-input equations. |
+| [`maxTorque_and_RegionofAttraction.m`](maxTorque_and_RegionofAttraction.m) | Sweeps upright release angles and records peak absolute motor torque and maximum pendulum excursion over four seconds. The excursion plot caps values at 90°. |
+| [`LinearizationSymbolically.m`](LinearizationSymbolically.m) | Derives the upright and downward linear models with viscous friction and motor dynamics, and solves for the upright feedback gains. |
+| [`DataDrivenLinearization.m`](DataDrivenLinearization.m) and [`perturbAI.m`](perturbAI.m) | Estimate local dynamics using finite-difference perturbations. |
+| [`mylinearize.m`](mylinearize.m) | Linearizes `Furuta` at a supplied operating point and analysis I/Os, then plots the step response. |
+| [`OscillationError.m`](OscillationError.m) | Compares simulated oscillation and growth rates with linearized predictions. |
+| [`PhaseSpaceAI.m`](PhaseSpaceAI.m) and [`EnergyPhaseSpaceAI.m`](EnergyPhaseSpaceAI.m) | Explore phase portraits and energy exchange. Run `furuta_init` before the energy analysis. |
+
+The torque sweep needs two release angles for its time plots. Replace the two commented `plotOscillation` lines near the top of the script with the following lines to plot the 5° and 20° runs.
+
+```matlab
+plotOscillation = find(Release_Degrees == 5, 1);
+plotOscillation2 = find(Release_Degrees == 20, 1);
+```
 
 ## Running Build Tasks
 
-From the MATLAB Command Window:
+Run `buildtool` from this folder to launch the configured MATLAB code checks and tests.
 
-```matlab
-buildtool
-```
-
-This runs the configured code checks and tests when available.
-
-## Notes
-
-- Many scripts expect `furuta_init.m` to be run first.
-- The `slprj/`, `simulink/`, and MATLAB cache directories are generated locally and should not be committed.
-- Physical parameters are initialized in `furuta_init.m`; update them if the pendulum hardware or model differs.
+Keep generated `slprj/`, `simulink/`, and MATLAB cache files out of version control.
